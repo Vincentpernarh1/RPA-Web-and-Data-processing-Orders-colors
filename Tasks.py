@@ -160,7 +160,7 @@ def Process_A14_options(file_path, q):
     q.put(("status", "🎉 Processamento concluído com sucesso."))
 
 
-def download_A14(url_order,q,username,password,chromium_path, force=False) :
+def download_A14(url_order,q,username,password, force=False) :
     # Check for recent A14 file if not forced
     if not force:
         os.makedirs("Dados", exist_ok=True)
@@ -193,12 +193,12 @@ def download_A14(url_order,q,username,password,chromium_path, force=False) :
         try :
             browser = p.chromium.launch(
                     headless=False, # Always headless for worker threads
-                    executable_path=chromium_path,
                     args=["--start-maximized"]
                 )
             context = browser.new_context(locale="pt-BR")
             page = context.new_page()
-            page.goto(url_order,timeout=100000)
+            page.goto(url_order,timeout=1000000)
+            page.pause()
 
             q.put(("status", "Realizando login..."))
             q.put(("progress", 15))
@@ -211,6 +211,8 @@ def download_A14(url_order,q,username,password,chromium_path, force=False) :
             page.get_by_role("link", name="Download Tabela").click(timeout=200000)
             
             page.locator("[id=\"filter:codtab_label\"]").click()
+            
+            
            
             page.locator("[id=\"filter:codtab_panel\"]").get_by_text("A14 Descrição opcional").click()
             
@@ -240,7 +242,7 @@ def download_A14(url_order,q,username,password,chromium_path, force=False) :
             pass
 
 
-def download_por_modelo(url_oss, q, username, password, Modelos, chromium_path):
+def download_por_modelo(url_oss, q, username, password, Modelos):
     """This function is the 'thread manager'. It creates and starts a thread for each model."""
     threads = []
     
@@ -252,7 +254,7 @@ def download_por_modelo(url_oss, q, username, password, Modelos, chromium_path):
             
         thread = threading.Thread(
             target=process_single_model,
-            args=(url_oss, q, username, password, key, value, chromium_path)
+            args=(url_oss, q, username, password, key, value)
         )
         threads.append(thread)
         thread.start()
@@ -264,7 +266,7 @@ def download_por_modelo(url_oss, q, username, password, Modelos, chromium_path):
 
     q.put(("status", "Gerenciador: Todas as threads de processamento de modelos foram concluídas."))
 
-def process_single_model(url_oss: str, q: queue.Queue, username: str, password: str, key: str, value: str, chromium_path: str):
+def process_single_model(url_oss: str, q: queue.Queue, username: str, password: str, key: str, value: str):
     """
     Processes a single model.
     This function is now COMPLETELY independent and thread-safe.
@@ -313,30 +315,16 @@ def process_single_model(url_oss: str, q: queue.Queue, username: str, password: 
                 browser = None
                 try:
                     
-                    if chromium_path:
-                        browser = p.chromium.launch(
+                    browser = p.chromium.launch(
                         headless=False,
-                        executable_path=chromium_path,
                         args=[
                             "--start-maximized",
                             "--disable-blink-features=AutomationControlled",
                             "--disable-infobars",
                             "--no-sandbox",
                             "--disable-dev-shm-usage",
-                        ]
-                            )
-                        
-                    else : 
-                        browser = p.chromium.launch(
-                            headless=False,
-                            args=[
-                                "--start-maximized",
-                                "--disable-blink-features=AutomationControlled",
-                                "--disable-infobars",
-                                "--no-sandbox",
-                                "--disable-dev-shm-usage",
-                            ],
-                        )
+                        ],
+                    )
                     
                     context = browser.new_context(
                         no_viewport=True,  # Use full browser window size

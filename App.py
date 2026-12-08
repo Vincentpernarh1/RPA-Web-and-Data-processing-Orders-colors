@@ -19,28 +19,6 @@ warnings.filterwarnings("ignore", category=UserWarning)
 # --- HELPER FUNCTIONS (UNCHANGED) ---
 
 
-def get_playwright_browser_path():
-    if getattr(sys, 'frozen', False):
-        base_path = sys._MEIPASS
-        chromium_path = os.path.join(base_path, "ms-playwright", "chromium-1187", "chrome-win", "chrome.exe")
-    else:
-        base_path = r"C:\Users\perna\AppData\Local"
-
-        # Join the rest of the Playwright folder path
-        chromium_path = os.path.join(
-            base_path,
-            "ms-playwright",
-            "chromium-1187",
-            "chrome-win",
-            "chrome.exe"
-        )
-   
-    if chromium_path and not os.path.exists(chromium_path):
-        raise FileNotFoundError(f"Chromium executable not found at {chromium_path}")
-
-    return chromium_path
-
-
 def update_gui(queue_instance, status_label, progress_bar, log_text, root=None, process_button=None):
     """Checks the queue for messages and updates the GUI."""
     try:
@@ -109,28 +87,26 @@ def main_process(q: queue.Queue):
             q.put(("status", error_msg))
             raise TypeError(error_msg)
             
-        chromium_path = get_playwright_browser_path()
-        
         q.put(("status", "Iniciando download dos arquivos..."))
 
         # # Create and start the manager thread for downloading models.
-        model_thread = threading.Thread(
-            target=download_por_modelo, 
-            args=(url_oss, q, username, password, modelos_to_process, chromium_path)
-        )
+        # model_thread = threading.Thread(
+        #     target=download_por_modelo, 
+        #     args=(url_oss, q, username, password, modelos_to_process)
+        # )
         
         
         
         a14_thread = threading.Thread(target=download_A14,  
-                args=(url_order, q, username, password, chromium_path)
+                args=(url_order, q, username, password)
                 )
         
         # Inicializando os threads
         a14_thread.start()
-        model_thread.start()
+        # model_thread.start()
         
         # Wait for all threads to finish
-        model_thread.join()
+        # model_thread.join()
         a14_thread.join()
 
         q.put(("status", "Processo de automação finalizado."))
@@ -154,12 +130,10 @@ def force_main_process(q: queue.Queue):
         credentials = load_credentials()
         url_order, username, password = credentials['url_order'], credentials['user'], credentials['password']
             
-        chromium_path = get_playwright_browser_path()
-        
         q.put(("status", "Iniciando download forçado do A14..."))
 
         # Call download_A14 with force=True
-        download_A14(url_order, q, username, password, chromium_path, force=True)
+        download_A14(url_order, q, username, password, force=True)
 
         q.put(("status", "Processo forçado de A14 finalizado."))
 

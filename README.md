@@ -735,7 +735,6 @@ Modify browser launch parameters in [Tasks.py](Tasks.py):
 ```python
 browser = p.chromium.launch(
     headless=False,              # Set True for background mode
-    executable_path=chromium_path,
     args=[
         "--start-maximized",
         "--disable-dev-shm-usage"  # Reduce memory usage
@@ -915,7 +914,6 @@ queue.put(("log", "Detailed log message"))     # Log entry
 - `q` (Queue): Message queue for GUI updates
 - `username` (str): Portal username
 - `password` (str): Portal password
-- `chromium_path` (str): Path to Chromium executable
 - `force` (bool): Force download ignoring cache
 
 ##### Workflow:
@@ -1765,9 +1763,10 @@ sequenceDiagram
 pyinstaller --noconfirm --onefile --windowed --noconsole `
   --name "RPA Process Orders" `
   --icon "C:/Users/perna/Desktop/STALLANTIS/RPA Orders/process_oders_icon.ico" `
-  --add-data "C:\Users\perna\AppData\Local\ms-playwright\chromium-1187\chrome-win;ms-playwright\chromium-1187\chrome-win" `
   App.py
 ```
+
+Install Chromium for the Python environment used to build and run the executable with `python -m playwright install chromium`. The app uses Playwright's default browser cache; it does not bundle a version-pinned Chromium path.
 
 #### Build Parameters Explained
 
@@ -1826,7 +1825,6 @@ flowchart TD
 - [ ] **Playwright Chromium** installed (`playwright install chromium`)
 - [ ] **PyInstaller** installed (`pip install pyinstaller`)
 - [ ] **Icon file** exists at specified path
-- [ ] **Chromium path** is correct for your system
 - [ ] **Source code** tested and functional
 
 ---
@@ -1839,8 +1837,7 @@ flowchart TD
 # Find Playwright Chromium version
 python -c "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()"
 
-# Expected output example:
-# C:\Users\YourUser\AppData\Local\ms-playwright\chromium-1187\chrome-win\chrome.exe
+# This prints the executable path for the installed Playwright browser revision.
 ```
 
 #### Step 2: Clean Previous Builds
@@ -1861,7 +1858,6 @@ cd "C:\Users\perna\Desktop\STALLANTIS\RPA Orders"
 pyinstaller --noconfirm --onefile --windowed --noconsole `
   --name "RPA Process Orders" `
   --icon "process_oders_icon.ico" `
-  --add-data "$env:LOCALAPPDATA\ms-playwright\chromium-1187\chrome-win;ms-playwright\chromium-1187\chrome-win" `
   App.py
 ```
 
@@ -1948,9 +1944,7 @@ a = Analysis(
     ['App.py'],
     pathex=['C:\\Users\\perna\\Desktop\\STALLANTIS\\RPA Orders'],
     binaries=[],
-    datas=[
-        ('C:\\Users\\perna\\AppData\\Local\\ms-playwright\\chromium-1187\\chrome-win', 'ms-playwright\\chromium-1187\\chrome-win'),
-    ],
+    datas=[],
     hiddenimports=['playwright', 'pandas', 'xlwings', 'openpyxl', 'pyxlsb', 'xlrd'],
     hookspath=[],
     runtime_hooks=[],
@@ -2060,10 +2054,9 @@ with sync_playwright() as p:
     print(p.chromium.executable_path)
 ```
 
-**Solution 3: Manual Path Override**
+**Solution 3: Use Playwright's Default Browser**
 ```python
-# In Tasks.py or App.py
-chromium_path = r"C:\Users\YourUser\AppData\Local\ms-playwright\chromium-1187\chrome-win\chrome.exe"
+browser = p.chromium.launch()
 ```
 
 ---
@@ -2242,7 +2235,6 @@ netsh winhttp reset proxy
 # In Tasks.py, add proxy configuration:
 browser = p.chromium.launch(
     headless=False,
-    executable_path=chromium_path,
     proxy={
         "server": "http://proxy.company.com:8080",
         "username": "proxy_user",
@@ -2279,8 +2271,7 @@ Look for last status message in log panel to identify where it's stuck
 ```python
 # In Tasks.py, change to headless for faster execution:
 browser = p.chromium.launch(
-    headless=True,  # Run in background
-    executable_path=chromium_path
+    headless=True  # Run in background
 )
 ```
 
